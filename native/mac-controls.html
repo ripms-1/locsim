@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+:root{color-scheme:dark;font:14px -apple-system,BlinkMacSystemFont,sans-serif}body{margin:0;padding:24px;background:#181b21;color:#f5f7fc}h1{font-size:25px;margin:0}h2{font-size:16px}p{line-height:1.55;color:#bdc7d7}button,input{box-sizing:border-box;font:inherit;border-radius:10px;padding:12px;width:100%;margin:5px 0;border:1px solid #465167;background:#283142;color:white}button{cursor:pointer}button:disabled{opacity:.45;cursor:default}.primary{background:#1676da;border-color:#288dea}.quiet{background:transparent;color:#bdc7d7}.card{border:1px solid #354052;border-radius:14px;padding:16px;margin:18px 0}.label{color:#8ccaff;font-size:12px;letter-spacing:1px;text-transform:uppercase}#results button{text-align:left}#status{white-space:pre-wrap}#coords{font-variant-numeric:tabular-nums}.note{font-size:12px}#busy{color:#8ccaff}</style></head><body>
+<h1>Locsim</h1><p>MacBook location</p><button class="quiet" onclick="send('choose')">Change device</button>
+<div class="card"><span class="label">Choose a location</span><input id="search" aria-label="Place or address" placeholder="Search for a place or address"><button onclick="searchPlace()">Search Apple Maps</button><div id="results"></div><h2 id="place">Click the map or search</h2><p id="coords">No location selected</p><button id="teleport" class="primary" disabled onclick="send('macAction',{action:'teleport',p:selected})">Teleport MacBook</button></div>
+<div class="card"><span class="label">Restore</span><p>Return this Mac to its original location settings.</p><button id="restore" onclick="send('macAction',{action:'restore'})">Restore real location</button><button id="verify" class="quiet" onclick="send('macAction',{action:'verify'})">Verify restore after restart</button></div>
+<div class="card" role="status" aria-live="polite"><span class="label">MacBook status</span><p id="status">Ready. Choose a location to begin.</p><span id="busy"></span></div>
+<label style="display:flex;align-items:center;gap:8px;line-height:1.5"><input id="reminder" type="checkbox" checked style="width:auto" onchange="send('reminder',{enabled:this.checked})">Remind me to end the simulation before closing</label>
+<p class="note">Teleport and restore require administrator approval and a normal Mac restart. Find My may take several minutes to update. A selected map pin is a preview, not your Mac’s measured location. No automatic restore timer runs.</p>
+<script>
+let selected=null,requestID=0,busy=false;
+const $=id=>document.getElementById(id);
+function send(type,data={}){window.webkit.messageHandlers.mapBridge.postMessage({type,...data})}
+function pick(lat,lng,name='Selected location'){selected=[lat,lng];$('place').textContent=name;$('coords').textContent=lat.toFixed(5)+', '+lng.toFixed(5);$('teleport').disabled=busy;send('pending',{p:selected})}
+window.nativeMapClicked=(lat,lng)=>pick(lat,lng);
+window.nativeCenterChanged=()=>{};
+function searchPlace(){const query=$('search').value.trim();if(!query)return;$('results').textContent='Searching…';send('search',{id:++requestID,query})}
+$('search').addEventListener('keydown',e=>{if(e.key==='Enter')searchPlace()});
+window.nativeSearchReply=(id,rows,error)=>{if(id!==requestID)return;$('results').textContent=error||(!rows.length?'No results found.':'');for(const row of rows){const button=document.createElement('button');button.textContent=row.display_name;button.onclick=()=>{pick(Number(row.lat),Number(row.lon),row.display_name);send('fly',{p:selected,z:15});$('results').textContent=''};$('results').appendChild(button)}};
+window.reminderSetting=enabled=>{$('reminder').checked=enabled};
+window.macStatus=(message,isBusy=false)=>{busy=isBusy;$('status').textContent=message;$('busy').textContent=busy?'Waiting for administrator approval or checking settings…':'';for(const id of ['restore','verify'])$(id).disabled=busy;$('teleport').disabled=busy||!selected};
+</script></body></html>

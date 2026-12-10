@@ -1,0 +1,316 @@
+<!doctype html><html><head><meta charset="utf-8"><title>LocSim</title>
+
+
+
+
+
+<style>
+:root{color-scheme:dark;--t:#f2f4f8;--m:#9aa3b2;--a:#0a84ff;--ok:#30d158;--bad:#ff453a;--g:rgba(24,27,33,.9);--l:rgba(255,255,255,.09)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b0d11;color:var(--t);font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#map{position:fixed;inset:0;background:#0b0d11}
+.dark-tiles{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
+#panel{position:fixed;z-index:1000;top:14px;left:14px;width:332px;max-height:calc(100vh - 28px);overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px;background:var(--g);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid var(--l);box-shadow:0 24px 60px rgba(0,0,0,.45);border-radius:26px;corner-shape:squircle}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.035em}
+.pill{font-size:12px;padding:4px 10px;border-radius:99px;background:rgba(255,69,58,.16);color:var(--bad)}
+.pill.up{background:rgba(48,209,88,.16);color:var(--ok)}
+label{display:block;margin:0 0 6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--m)}
+label.chk{display:flex;gap:8px;align-items:center;margin:0;font-size:14px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--t)}
+select{width:100%;padding:9px;background:#242832;color:var(--t);border:1px solid var(--l);border-radius:12px} summary{cursor:pointer;padding:8px 0;color:var(--m)} button:focus-visible,summary:focus-visible{outline:2px solid var(--a);outline-offset:3px} details .col{padding-top:8px} .searchResults button{height:auto;min-height:38px;text-align:left;width:100%;margin-top:5px} input[type=text],input[type=number]{width:100%;height:38px;padding:0 12px;border-radius:12px;corner-shape:squircle;border:1px solid var(--l);background:rgba(255,255,255,.06);color:var(--t);font:inherit;outline:none}
+input:focus{border-color:var(--a)}
+input[type=range]{width:100%}
+input[type=range],input[type=checkbox]{accent-color:var(--a)}
+.row{display:flex;gap:8px}.col{display:flex;flex-direction:column;gap:10px}
+.hid{display:none!important}
+.mut{font-size:12px;letter-spacing:.02em;color:var(--m)}
+button{flex:1;height:38px;padding:0 12px;border-radius:12px;corner-shape:squircle;border:1px solid var(--l);background:rgba(255,255,255,.08);color:var(--t);font:inherit;font-weight:500;cursor:pointer;will-change:transform}
+button.pri{background:var(--a);border-color:transparent;color:#fff}
+button.dng{color:var(--bad)}
+button:disabled{opacity:.4;pointer-events:none}
+.seg{display:flex;padding:3px;gap:3px;border-radius:14px;corner-shape:squircle;background:rgba(0,0,0,.25)}
+.seg button{border:0;background:none;height:32px;border-radius:11px}
+.seg button.on{background:rgba(255,255,255,.18)}
+.item{display:flex;align-items:center;height:40px;padding:0 6px 0 12px;margin-bottom:6px;border-radius:12px;corner-shape:squircle;background:rgba(255,255,255,.06);cursor:pointer}
+.item span{flex:1}
+.item button{flex:none;width:30px;height:30px;padding:0;background:none;border:0;color:var(--m);font-size:18px}
+.lg{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.06);margin-bottom:6px;font-size:12px}
+.lg .c{display:inline-block;margin:6px 6px 0 0;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.1);cursor:pointer;user-select:none}
+#toast{min-height:36px;font-size:12px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.28);color:var(--m)}
+#toast.ok{color:var(--ok)}#toast.bad{color:var(--bad)}
+.leaflet-control-layers,.leaflet-bar a{background:var(--g)!important;color:var(--t)!important;border:1px solid var(--l)!important}
+.leaflet-control-layers{border-radius:14px!important}
+.leaflet-bar{border:0!important;border-radius:14px!important;overflow:hidden}
+.leaflet-control-attribution{background:rgba(0,0,0,.4)!important;color:var(--m)!important}
+.leaflet-control-attribution a{color:var(--m)!important}
+.me{position:relative;width:22px;height:22px}
+.me i{position:absolute;inset:0;border-radius:50%;background:#0a84ff;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.4)}
+.me b{position:absolute;inset:-10px;border-radius:50%;background:rgba(10,132,255,.28);animation:pulse 2s ease-out infinite}
+.me.grey i{background:#8e8e93}.me.grey b{display:none}
+@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.4);opacity:0}}
+.wp{width:22px;height:22px;border-radius:50%;background:var(--a);border:2px solid #fff;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center}
+@media (prefers-reduced-motion:reduce){.me b{animation:none}}
+#panel,#log{scrollbar-width:none}
+#panel::-webkit-scrollbar,#log::-webkit-scrollbar{display:none}
+.dm{padding:12px;border-radius:14px;background:rgba(255,159,10,.14);color:#ffb340;font-size:13px;display:flex;flex-direction:column;gap:8px}
+#map{display:none} #panel{position:relative;top:auto;left:auto;width:100%;max-height:none;border:0;border-radius:0;box-shadow:none;min-height:0} html,body{height:auto} #panel>button{flex:none} </style></head><body>
+<div id="map"></div>
+<section id="panel">
+<header><h1>LocSim</h1><button onclick="nativeSend('choose')">Change device</button><span id="pill" class="pill">tunnel down</span></header>
+<div id="dm" class="dm hid"><div id="dmt"></div><button id="dmb" class="pri">Show Developer Mode option</button></div>
+<div><label>Search</label><input type="text" id="q" placeholder="Place or address, press Enter"></div>
+<div class="seg"><button class="on" data-mode="teleport">Teleport</button><button data-mode="route">Route</button></div>
+<div id="connection" class="mut">Checking device…</div><div id="live" class="mut" role="status">Idle</div><div class="mut">Blue marker: simulated position (generated track)</div>
+<div id="pb" class="hid"><div class="row" style="align-items:center"><button id="pp" style="flex:0 0 84px">Pause</button><input type="range" id="sk" min="0" max="0" value="0" step="1" style="flex:1;min-width:0"><span id="tl" class="mut" style="flex:0 0 78px;text-align:right">0:00</span></div></div>
+<div id="tp" class="col"><div id="coords" class="mut">Click the map to pick a spot</div><button class="pri" id="go" disabled>Teleport here</button></div>
+<div id="rt" class="col hid">
+<div id="info" class="mut">Click the map to add waypoints</div>
+<div class="row"><button id="undo">Undo</button><button id="clr">Clear</button></div>
+<div><label for="travel">Travel mode</label><select id="travel"><option value="walk">Walk</option><option value="run">Run</option><option value="bike">Bike</option><option value="drive">Drive</option></select></div><div><label>Speed (m/s)</label><input type="number" id="speed" value="1.4" step="0.1" min="0.1"></div>
+<div class="row"><button data-s="1.4">Walk</button><button data-s="3">Run</button><button data-s="6">Bike</button><button data-s="15">Drive</button></div>
+<label class="chk"><input type="checkbox" id="snap"> Snap to roads</label>
+<details id="advanced"><summary>Advanced movement settings</summary><div id="advancedBody" class="col"><label class="chk"><input type="checkbox" id="real"> Realistic movement</label>
+<div><label>GPS jitter <span id="jv">1.5</span> m</label><input type="range" id="jitter" min="0" max="5" step="0.5" value="1.5"></div>
+</div></details><button id="preview">Preview route</button><div id="previewInfo" class="mut">Preview your route before playback.</div><button class="pri" id="play" disabled>Play preview</button>
+<div class="row"><input type="text" id="rname" placeholder="Name this route"><button id="rsave" style="flex:0 0 68px">Save</button></div>
+<div><label>Saved routes</label><div id="rsaved"></div></div>
+<div><label>Recent</label><div id="rrecent"></div></div>
+</div>
+<div><label>Drift while holding <span id="av">1.5</span> m</label><input type="range" id="amp" min="0" max="5" step="0.5" value="1.5"></div>
+<div class="col hid" id="tester"><label>Test scenarios</label>
+<div class="mut">Starts from the selected pin, your dot, or the map center</div>
+<div class="row"><button data-sc="teleport">500 mi jump</button><button data-sc="impossible">Impossible speed</button></div>
+<div class="row"><button data-sc="straight">Perfect line</button><button data-sc="drive">Realistic drive</button></div>
+<div id="log"></div><button id="export">Export report</button></div>
+<div><label>Saved places</label><div id="saved"></div>
+<div class="row"><input type="text" id="saveName" placeholder="Name selected spot"><button id="save" style="flex:0 0 68px">Save</button></div></div>
+<button class="dng" id="restore">Restore real location</button>
+<div id="toast" role="status" aria-live="polite"></div>
+<label class="chk" style="justify-content:space-between;opacity:.7"><span>Tester mode</span><input type="checkbox" id="tm"></label>
+</section>
+<script>
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function Spring(v,fn,k=420,z=.85){let x=v,vel=0,t=0,raf=0,to=v;const c=2*z*Math.sqrt(k);
+  function step(ts){const dt=Math.min((ts-t)/1000,1/30);t=ts;vel+=(-k*(x-to)-c*vel)*dt;x+=vel*dt;fn(x);
+    if(Math.abs(x-to)<.001&&Math.abs(vel)<.01){x=to;fn(x);raf=0}else raf=requestAnimationFrame(step)}
+  return{to(n){to=n;if(RM){x=n;fn(x);return}if(!raf){t=performance.now();raf=requestAnimationFrame(step)}}}}
+const on=(el,fn)=>{el.addEventListener('pointerdown',e=>{if(e.button||el.disabled)return;fn(e)});el.addEventListener('click',e=>{if(!e.detail&&!el.disabled)fn(e)})};
+const sp=new WeakMap();
+document.addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b||b.disabled||RM)return;
+  let s=sp.get(b);if(!s){s=Spring(1,v=>b.style.transform='scale('+v+')');sp.set(b,s)}s.to(.95)});
+['pointerup','pointercancel','pointerout'].forEach(ev=>document.addEventListener(ev,e=>{
+  const b=e.target.closest&&e.target.closest('button'),s=b&&sp.get(b);if(s)s.to(1)}));
+async function api(u,method='POST',b){
+  try{const r=await fetch(u,{method,headers:{'Content-Type':'application/json'},body:b?JSON.stringify(b):undefined});return await r.json()}
+  catch(e){return{ok:false,msg:'request failed'}}}
+const toast=(m,ok=true)=>{const t=$('toast');t.textContent=m;t.className=ok?'ok':'bad'};
+function dist(a,b){const R=6371000,p=Math.PI/180,dl=(b[0]-a[0])*p,dg=(b[1]-a[1])*p;
+  const h=Math.sin(dl/2)**2+Math.cos(a[0]*p)*Math.cos(b[0]*p)*Math.sin(dg/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const plen=P=>{let d=0;for(let i=1;i<P.length;i++)d+=dist(P[i-1],P[i]);return d};
+
+
+const nativeSend=(type,data={})=>window.webkit.messageHandlers.mapBridge.postMessage({type,...data});
+let nativeCenter={lat:37.3541,lng:-121.9552},nativeClick=null;
+const map={flyTo:(p,z)=>nativeSend('fly',{p,z}),fitBounds:p=>nativeSend('fit',{points:p}),getCenter:()=>nativeCenter,on:(event,fn)=>{if(event==='click')nativeClick=fn}};
+const line={setLatLngs:points=>nativeSend('line',{points})};
+window.nativeMapClicked=(lat,lng)=>nativeClick?.({latlng:{lat,lng}});
+window.nativeCenterChanged=(lat,lng)=>nativeCenter={lat,lng};
+window.nativeWaypointDragged=(i,lat,lng)=>{if(i>=0&&i<pts.length){pts[i]=[lat,lng];refreshRoute()}};
+let searchID=0;const nativeRequests=new Map();
+window.nativeSearchReply=(id,rows,error)=>{const r=nativeRequests.get(id);if(!r)return;clearTimeout(r.timer);nativeRequests.delete(id);error?r.reject(Error(error)):r.resolve(rows)};
+function nativeSearch(query){return new Promise((resolve,reject)=>{const id=++searchID;const timer=setTimeout(()=>{nativeRequests.delete(id);reject(Error('Search timed out'))},15000);nativeRequests.set(id,{resolve,reject,timer});nativeSend('search',{id,query})})}
+let previewToken=null, travel='walk', previewSeq=0;
+let mode='teleport',pending=null,pm=null,curPos=null,me=null,acc=null,pts=[],wps=[];
+function showMe(p,live){curPos=p;nativeSend('position',{p,live})}
+function hideMe(){curPos=null;nativeSend('position',{p:null,live:false})}
+function setPending(lat,lng){pending=[lat,lng];nativeSend('pending',{p:pending});$('coords').textContent='Selected: '+lat.toFixed(5)+', '+lng.toFixed(5);$('go').disabled=false}
+on($('go'),async()=>{
+  if(!pending)return;toast('Setting location...');line.setLatLngs([]);
+  const j=await api('/go','POST',{lat:pending[0],lng:pending[1],drift:$('amp').value});
+  toast(j.ok?'Teleported, holding position':'Failed: '+j.msg,j.ok);
+});
+$('amp').oninput=()=>$('av').textContent=$('amp').value;
+
+function invalidatePreview(){previewToken=null;previewSeq++;$('play').disabled=true;$('previewInfo').textContent='Route changed. Preview again before playback.'}
+function refreshRoute(){invalidatePreview();line.setLatLngs(pts);nativeSend("waypoints",{points:pts});
+  $('info').textContent=pts.length?pts.length+' waypoints, '+(plen(pts)/1000).toFixed(2)+' km':'Click the map to add waypoints'}
+function addWp(p){pts.push(p);wps.push({remove(){}});refreshRoute()}
+on($('undo'),()=>{if(pts.length){pts.pop();wps.pop().remove();refreshRoute()}});
+on($('clr'),()=>{pts=[];wps.forEach(w=>w.remove());wps=[];refreshRoute()});
+document.querySelectorAll('[data-s]').forEach((b,i)=>on(b,()=>{$('speed').value=b.dataset.s;$('travel').value=['walk','run','bike','drive'][i];invalidatePreview()}));
+['speed','travel','snap','real','jitter','amp'].forEach(id=>$(id).addEventListener('input',invalidatePreview));
+$('jitter').oninput=()=>$('jv').textContent=$('jitter').value;
+function routeData(){return {points:pts,speed:$('speed').value,travel:$('travel').value,jitter:$('jitter').value,snap:$('snap').checked,real:$('real').checked,drift:$('amp').value}}
+on($('preview'),async()=>{
+  if(pts.length<2)return toast('Add at least two waypoints first',false);
+  const seq=++previewSeq;$('preview').disabled=true;previewToken=null;$('play').disabled=true;toast('Preparing route preview…');
+  try{
+    const j=await api('/route/preview','POST',routeData());
+    if(seq!==previewSeq)return;
+    if(!j.ok)return toast(j.msg,false);
+    previewToken=j.token;line.setLatLngs(j.path);$('play').disabled=false;
+    $('previewInfo').textContent=(j.meters/1000).toFixed(2)+' km · '+Math.ceil(j.seconds/60)+' min · '+$('travel').value+(j.snapfail?' · Road snapping failed: straight-line preview':'');
+    toast(j.snapfail?'Review the straight-line fallback before playing.':'Preview ready. Drag waypoints to adjust.',!j.snapfail);
+  }finally{$('preview').disabled=false}
+});
+on($('play'),async()=>{
+  if(!previewToken)return toast('Preview the route first',false);
+  $('play').disabled=true;
+  try{const j=await api('/route','POST',{preview:previewToken});toast(j.ok?'Playback starting. Check the playback status.':j.msg,j.ok);if(j.ok)loadRoutes()}
+  finally{$('play').disabled=!previewToken}
+});
+
+document.querySelectorAll('[data-mode]').forEach(b=>on(b,()=>{
+  mode=b.dataset.mode;
+  document.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));
+  $('tp').classList.toggle('hid',mode!=='teleport');$('rt').classList.toggle('hid',mode!=='route');
+}));
+map.on('click',e=>{const p=[e.latlng.lat,e.latlng.lng];if(mode==='teleport')setPending(p[0],p[1]);else addWp(p)});
+
+on($('restore'),async()=>{const j=await api('/clear');line.setLatLngs([]);
+  toast(j.ok?'Restored. The phone may take a moment to re-acquire GPS':'Failed: '+j.msg,j.ok)});
+const searchResults=document.createElement('div');searchResults.className='searchResults';$('q').after(searchResults);
+let searchSeq=0;
+$('q').addEventListener('keydown',async e=>{
+  if(e.key!=='Enter')return;
+  const query=$('q').value.trim();if(!query)return;
+  const seq=++searchSeq;searchResults.replaceChildren();toast('Searching…');
+  try{const rows=await nativeSearch(query);if(seq!==searchSeq)return;
+    if(!rows.length)return toast('No results',false);
+    rows.forEach(r=>{const b=document.createElement('button');b.textContent=r.display_name;on(b,()=>{const p=[+r.lat,+r.lon];map.flyTo(p,14);if(mode==='route')addWp(p);else setPending(...p);searchResults.replaceChildren();toast(mode==='route'?'Stop added':'Location selected')});searchResults.append(b)});
+    toast('Choose a search result');
+  }catch(err){toast('Search failed. Try again later.',false)}
+});
+
+document.querySelectorAll('[data-sc]').forEach(b=>on(b,async()=>{
+  const o=pending||curPos||(()=>{const c=map.getCenter();return [c.lat,c.lng]})();
+  toast('Running scenario...');
+  const j=await api('/scenario','POST',{name:b.dataset.sc,lat:o[0],lng:o[1]});
+  if(!j.ok)return toast('Failed: '+j.msg,false);
+  line.setLatLngs(j.path);
+  if(j.path.length>1)map.fitBounds(j.path,{padding:[60,60]});else map.flyTo(j.path[0],8);
+  toast('Scenario running. Check the app under test, then mark results in the log.');
+}));
+const OPTS={dot:['','blue','grey'],app:['','accepted','rejected']};
+async function loadLog(){
+  const rows=await (await fetch('/log')).json(),box=$('log');box.innerHTML='';
+  rows.forEach((e,i)=>{
+    const d=document.createElement('div');d.className='lg';
+    const b=document.createElement('b');b.textContent=e.t+' '+e.name;
+    const t=document.createElement('div');t.className='mut';t.textContent=e.detail;
+    d.append(b,t);
+    ['dot','app'].forEach(k=>{
+      const c=document.createElement('span');c.className='c';c.textContent=k+': '+(e[k]||'?');
+      c.onpointerdown=async()=>{const o=OPTS[k],n=o[(o.indexOf(e[k]||'')+1)%3];
+        await api('/log/mark','POST',{i,k,v:n});e[k]=n;c.textContent=k+': '+(n||'?')};
+      d.append(c)});
+    box.append(d)});
+}
+on($('export'),async()=>{const j=await api('/log/export');toast(j.ok?'Saved '+j.path:'Export failed',j.ok)});
+
+async function loadSaved(){
+  const list=await (await fetch('/saved')).json(),box=$('saved');box.innerHTML='';
+  list.forEach((s,i)=>{
+    const d=document.createElement('div');d.className='item';
+    const n=document.createElement('span');n.textContent=s.name;
+    const x=document.createElement('button');x.textContent='\u00d7';
+    on(d,()=>{map.flyTo([s.lat,s.lng],14);setPending(s.lat,s.lng)});
+    on(x,async e=>{e.stopPropagation();await api('/saved/'+i,'DELETE');loadSaved()});
+    d.append(n,x);box.append(d)});
+}
+on($('save'),async()=>{
+  if(!pending||!$('saveName').value)return toast('Select a spot and enter a name first',false);
+  await api('/saved','POST',{name:$('saveName').value,lat:pending[0],lng:pending[1]});
+  $('saveName').value='';loadSaved()});
+
+let lastN=-1;
+async function poll(){
+  try{
+    const s=await (await fetch('/state')).json();
+    if(s.pos)showMe(s.pos,s.live);else hideMe();
+    const show=s.mode==='route'&&s.nmove>0;
+    $('pb').classList.toggle('hid',!show);
+    if(show){
+      $('sk').max=s.nmove;
+      if(!scrub){$('sk').value=Math.min(s.i,s.nmove);$('tl').textContent=fmt(Math.min(s.i,s.nmove))+' / '+fmt(s.nmove)}
+      $('pp').textContent=s.paused?'Resume':'Pause';
+      $('pp').disabled=!s.paused&&!s.moving;
+    }
+    $('live').textContent=s.error?'Playback error: '+s.error:s.paused?'Paused':s.mode==='idle'?'Idle, nothing feeding the phone':!s.live?'Feed stopped, the phone may revert':s.moving?'Moving along route':'Holding position';
+    if(s.logn!==lastN){lastN=s.logn;loadLog()}
+  }catch(e){$('live').textContent='Server unavailable. Reopen LocSim.'}
+}
+async function tunnel(){
+  try{const j=await (await fetch('/status')).json();
+    $('connection').textContent='Device: '+(j.device||'unknown')+' · Developer Mode: '+j.dev+' · Tunnel: '+(j.tunnel?'ready':'unavailable');$('pill').textContent=j.tunnel?'tunnel ready':'tunnel down';$('pill').className='pill'+(j.tunnel?' up':'');devBanner(j.dev)}catch(e){}
+}
+function applyTm(){
+  $('tester').classList.toggle('hid',!$('tm').checked);
+  try{localStorage.setItem('tm',$('tm').checked?'1':'0')}catch(e){}
+}
+$('tm').onchange=()=>{applyTm();if($('tm').checked)$('tester').scrollIntoView({block:'nearest'})};
+try{$('tm').checked=localStorage.getItem('tm')==='1'}catch(e){}
+applyTm();
+let scrub=false;
+const fmt=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+$('sk').addEventListener('pointerdown',()=>scrub=true);
+$('sk').addEventListener('input',()=>{$('tl').textContent=fmt(+$('sk').value)+' / '+fmt(+$('sk').max)});
+$('sk').addEventListener('change',async()=>{await api('/seek','POST',{i:+$('sk').value});scrub=false});
+addEventListener('pointerup',()=>setTimeout(()=>scrub=false,400));
+on($('pp'),async()=>{const j=await api($('pp').textContent==='Pause'?'/pause':'/resume');if(!j.ok)toast('Failed: '+(j.msg||''),false)});
+async function loadRoutes(){
+  const r=await (await fetch('/routes')).json();
+  [['saved','rsaved'],['recent','rrecent']].forEach(([k,id])=>{
+    const box=$(id);box.innerHTML='';
+    if(!r[k].length){box.innerHTML='<div class="mut">None yet</div>';return}
+    r[k].forEach((e,i)=>{
+      const d=document.createElement('div');d.className='item';
+      const n=document.createElement('span');n.textContent=e.name;
+      const x=document.createElement('button');x.textContent='\u00d7';
+      on(d,()=>loadRoute(e));
+      on(x,async ev=>{ev.stopPropagation();await api('/routes/'+k+'/'+i,'DELETE');loadRoutes()});
+      d.append(n,x);box.append(d)})})
+}
+function loadRoute(e){
+  pts=[];wps.forEach(w=>w.remove());wps=[];
+  e.points.forEach(p=>addWp(p));
+  $('speed').value=e.speed;$('jitter').value=e.jitter;$('jv').textContent=e.jitter;
+  $('snap').checked=e.snap;$('real').checked=e.real;
+  map.fitBounds(e.points,{padding:[60,60]});
+  $('travel').value=e.travel||'walk';$('amp').value=e.drift??1.5;$('av').textContent=$('amp').value;document.querySelector('[data-mode=route]').click();invalidatePreview();toast('Route loaded. Preview before playing.');
+}
+on($('rsave'),async()=>{
+  if(pts.length<2)return toast('Add at least 2 waypoints first',false);
+  const nm=$('rname').value.trim();
+  const result=await api('/routes','POST',{name:nm||null,...routeData()});if(!result.ok)return toast(result.msg,false);
+  $('rname').value='';loadRoutes();toast('Route saved');
+});
+loadRoutes();
+let revealed=false;
+function devBanner(d){
+  const box=$('dm');
+  if(d==='off'){
+    box.classList.remove('hid');
+    $('dmt').textContent=revealed?'Now open Settings > Privacy & Security > Developer Mode on the phone, turn it on, and let it restart.':'Developer Mode is off, so location simulation will not work.';
+    $('dmb').classList.toggle('hid',revealed);
+  }else if(d==='none'){
+    box.classList.remove('hid');
+    $('dmt').textContent='No iPhone found. Plug it in, unlock it, and tap Trust.';
+    $('dmb').classList.add('hid');
+  }else{box.classList.add('hid');revealed=false}
+}
+on($('dmb'),async()=>{
+  toast('Asking the phone...');
+  const j=await api('/devmode/reveal');
+  if(j.ok){revealed=true;devBanner('off');toast('Done. Follow the steps in the orange box.')}
+  else toast('Failed: '+(j.msg||''),false);
+});
+const library=document.createElement('details');library.innerHTML='<summary>Library · saved places and routes</summary>';
+const places=$('saved').parentElement;places.before(library);library.append(places);
+const routeLibrary=$('rsaved').parentElement,recentLibrary=$('rrecent').parentElement;library.append(routeLibrary,recentLibrary);
+const drift=$('amp').parentElement;$('advancedBody').append(drift);
+// Advanced settings also apply to teleport holds.
+$('rt').after($('advanced'));
+refreshRoute();loadSaved();poll();tunnel();setInterval(poll,1000);setInterval(tunnel,3000);
+</script></body></html>

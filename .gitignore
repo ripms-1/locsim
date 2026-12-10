@@ -1,0 +1,26 @@
+__pycache__/
+*.pyc
+.DS_Store
+reports/
+*.bak*
+*.old.*
+venv/
+.venv/
+native/build/
+
+# Local credentials, device pairing, and generated app bundles
+.env
+.env.*
+!.env.example
+*.mobiledevicepairing
+*pairing*.plist
+*.p12
+*.p8
+*.mobileprovision
+*.key
+*.pem
+*.ipa
+*.app/
+xcuserdata/
+*.xcuserstate
+.DS_Store

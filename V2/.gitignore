@@ -1,0 +1,12 @@
+.build/
+Core/.build/
+Bridge/build/
+Vendor/idevice/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.mobiledevicepairing
+*.ipa
+*.p12
+*.mobileprovision
+*pairing*.plist
